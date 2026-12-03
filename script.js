@@ -16,7 +16,10 @@ function tampilWaktu() {
     ];
 
     const tanggal_full = tanggal + " " + arrBulan[bulan] + " " + tahun;
-    const jam_full = jam + ":" + menit + ":" + detik;
+    // tambahkan angka 0 di depan jika kurang dari 10 (contoh: 09:05:03)
+    const jam_full = String(jam).padStart(2, "0") + ":" +
+                     String(menit).padStart(2, "0") + ":" +
+                     String(detik).padStart(2, "0");
 
     document.getElementById("tanggal").innerHTML = tanggal_full;
     document.getElementById("jam").innerHTML = jam_full;
@@ -56,7 +59,6 @@ function darkTheme() {
     const section = document.querySelectorAll("section");
 
     section.forEach(function (item) {
-        item.classList.remove("bg-danger-subtle");
         item.classList.add("bg-dark");
     });
 }
@@ -70,8 +72,4 @@ function lightTheme() {
     section.forEach(function (item) {
         item.classList.remove("bg-dark");
     });
-
-    document.getElementById("hero").classList.add("bg-danger-subtle");
-    document.getElementById("gallery").classList.add("bg-danger-subtle");
-    document.getElementById("profile").classList.add("bg-danger-subtle");
 }

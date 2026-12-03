@@ -1,50 +1,22 @@
-
 <?php
 session_start();
 
 // Menghubungkan ke database
 include "koneksi.php";
-
-// Username dan password sementara
-$username = "admin";
-$password = "123456";
-
-$pesan = "";
-
-if ($_SERVER["REQUEST_METHOD"] == "POST") {
-
-    $user = $_POST['user'] ?? '';
-    $pass = $_POST['pass'] ?? '';
-
-    if (empty($user) || empty($pass)) {
-        $pesan = "Username dan Password tidak boleh kosong!";
-    } else {
-
-        if ($user == $username && $pass == $password) {
-
-            $_SESSION['username'] = $user;
-
-            header("Location: index.php");
-            exit;
-
-        } else {
-            $pesan = "Username atau Password salah!";
-        }
-    }
-}
 ?>
-
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Login - My Daily Journal</title>
+    <title>Login | My Daily Journal</title>
+    <link rel="icon" href="img/logo.png">
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
 
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.2/font/bootstrap-icons.min.css" rel="stylesheet">
 </head>
 
 <body class="bg-danger-subtle">
@@ -73,13 +45,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
                         </div>
 
-                        <?php if ($pesan != ""): ?>
-                            <div class="alert alert-danger text-center">
-                                <?= htmlspecialchars($pesan) ?>
-                            </div>
-                        <?php endif; ?>
-
-                        <form action="" method="POST" id="loginForm">
+                        <!-- action="" : data dikirim ke halaman ini sendiri, method="post" : data dikirim lewat body request -->
+                        <form action="" method="post" id="loginForm">
 
                             <div class="mb-3">
 
@@ -99,7 +66,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                                         name="user"
                                         id="user"
                                         placeholder="Masukkan username"
-                                        required
                                     >
 
                                 </div>
@@ -124,7 +90,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                                         name="pass"
                                         id="pass"
                                         placeholder="Masukkan password"
-                                        required
                                     >
 
                                 </div>
@@ -140,6 +105,72 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                             </button>
 
                         </form>
+
+<?php
+// check apakah ada request dengan method POST yang dilakukan
+if ($_SERVER["REQUEST_METHOD"] == "POST") {
+
+    // ambil nilai input
+    $userInput = trim($_POST['user'] ?? '');
+    $passInput = trim($_POST['pass'] ?? '');
+
+    echo '<div class="mt-4">';
+
+    // VALIDASI SISI SERVER (wajib, tidak bisa dimatikan oleh user)
+    if ($userInput == "") {
+
+        // Cek username kosong
+        echo '<div class="alert alert-warning text-center mb-0">Username tidak boleh kosong!</div>';
+
+    } elseif ($passInput == "") {
+
+        // Cek password kosong
+        echo '<div class="alert alert-warning text-center mb-0">Password tidak boleh kosong!</div>';
+
+    } else {
+
+        // jika lolos semua validasi
+        // tampilkan isi dari variable array POST menggunakan perulangan
+        echo '<div class="small bg-body-tertiary rounded-3 p-3 mb-3">';
+        foreach ($_POST as $key => $val) {
+            echo htmlspecialchars($key) . " : " . htmlspecialchars($val) . "<br>";
+        }
+        echo '</div>';
+
+        // Mengambil data username dan password (password di database disimpan dalam bentuk MD5)
+        $username = $userInput;
+        $password = md5($passInput);
+
+        // Prepared statement (aman dari SQL Injection)
+        $stmt = $conn->prepare("SELECT username
+                                FROM user
+                                WHERE username=? AND password=?");
+
+        // Parameter binding
+        $stmt->bind_param("ss", $username, $password);
+
+        // Menjalankan query
+        $stmt->execute();
+
+        // Menampung hasil eksekusi
+        $hasil = $stmt->get_result();
+
+        // Mengambil baris hasil data
+        $row = $hasil->fetch_array(MYSQLI_ASSOC);
+
+        // Check apakah ada baris hasil data user yang cocok
+        if (!empty($row)) {
+            echo '<div class="alert alert-success text-center mb-0">Username dan Password Benar</div>';
+        } else {
+            echo '<div class="alert alert-danger text-center mb-0">Username dan Password Salah</div>';
+        }
+
+        $stmt->close();
+    }
+
+    echo '</div>';
+}
+?>
 
                         <div class="text-center mt-4">
 
@@ -158,6 +189,30 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         </div>
 
     </div>
+
+    <!-- VALIDASI SISI CLIENT (validasi awal sebelum data dikirim ke server) -->
+    <script>
+        document.getElementById("loginForm").addEventListener("submit", function (event) {
+            const user = document.getElementById("user").value.trim();
+            const pass = document.getElementById("pass").value.trim();
+
+            // Cek username kosong
+            if (user === "") {
+                alert("Username tidak boleh kosong!");
+                event.preventDefault(); // stop submit (stop kirim data dari form ke server)
+                return;
+            }
+
+            // Cek password kosong
+            if (pass === "") {
+                alert("Password tidak boleh kosong!");
+                event.preventDefault(); // stop submit (stop kirim data dari form ke server)
+                return;
+            }
+
+            // Jika lolos semua validasi, form akan submit (kirim data dari form ke server)
+        });
+    </script>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
 
